@@ -641,7 +641,6 @@ $("bAna").onclick = async () => {
       return;
     }
     AS.res = r; AS.decs0 = Array.isArray(r.decisiones) ? r.decisiones.slice() : [];
-    AS.opc0 = Array.isArray(r.opcionales) ? r.opcionales.slice() : [];
     AS.anteriores = (f.params.anteriores || []).slice().sort((x, y) => String(y.fecha_cierre).localeCompare(String(x.fecha_cierre)));
     if (!PULSO_TOCADO.has("p0i") && AS.anteriores.length) PULSO.p0i = focosDeRegistro(AS.anteriores[0]);
     pintarTodo();
@@ -666,13 +665,12 @@ const listaDec = () => {   // las tarjetas del análisis se conservan aunque el 
   const vistas = new Set(base.map(claveDec));
   return base.concat(act.filter(d => !vistas.has(claveDec(d))));
 };
-const listaOpc = () => Array.isArray(AS.opc0) ? AS.opc0 : [];   // turno anterior sin tema: opcionales, no cuentan como pendientes
 const pendientes = () => listaDec().filter(d => !AS.tocadas.has(claveDec(d))).length;
 
 /** Arma el objeto de decisiones que espera puente_web.rearmar (solo lo que el usuario tocó). */
 function construirDec() {
   const dec = { tema: {}, revalorizar: {}, sin_foco: [], incluir: Array.from(AS.incluir) };
-  listaDec().concat(listaOpc()).forEach(d => {
+  listaDec().forEach(d => {
     const k = claveDec(d);
     if (!AS.tocadas.has(k)) return;
     const v = AS.elec[k];
@@ -687,12 +685,11 @@ function construirDec() {
 const TITULOS_CLASE = {
   revalorizacion: "Revalorizaciones posibles",
   tema_ambiguo: "Eventos clasificados en otros, requiere/n clasificación",
-  sin_tema: "Eventos sin tema",
-  anterior_sin_tema: "Turno anterior sin tema (opcional)"
+  sin_tema: "Eventos sin tema"
 };
 
 function pintarDecisiones() {
-  const decs = listaDec().concat(listaOpc());
+  const decs = listaDec();
   const cuerpo = $("decCuerpo");
   cuerpo.innerHTML = "";
   pintarContadorPendientes();
@@ -711,16 +708,13 @@ function pintarDecisiones() {
     if (clase === "revalorizacion") {
       g.appendChild(el("div", { class: "ayuda", text: "Es una excepción: solo con hechos escritos en la descripción. Ante la duda, mantener." }));
     }
-    if (clase === "anterior_sin_tema") {
-      g.appendChild(el("div", { class: "ayuda", text: "Eventos de los 7 días previos al turno que la página no pudo clasificar. No entran solos: elige un tema y pulsa «Agregar al Assurance» si corresponde." }));
-    }
     grupos[clase].forEach(d => {
       const k = claveDec(d);
       const nombreGrupo = "dec_" + (n++);
       const actual = valorDec(d);
       const opciones = (d.opciones || []).map(op => (typeof op === "object" && op !== null) ? op : { valor: op, etiqueta: op });
       const ev = Array.isArray(d.evidencia) ? d.evidencia.join(" / ") : d.evidencia;
-      g.appendChild(el("div", { class: "dec" + (AS.tocadas.has(k) || clase === "anterior_sin_tema" ? "" : " pend") },
+      g.appendChild(el("div", { class: "dec" + (AS.tocadas.has(k) ? "" : " pend") },
         d.pregunta ? el("div", { class: "dpreg", text: d.pregunta }) : null,
         d.titulo ? el("div", { class: "dtit", text: d.titulo }) : null,
         ev ? el("div", { class: "devid", text: "«" + ev + "»" }) : null,
@@ -733,7 +727,7 @@ function pintarDecisiones() {
             }),
             el("span", { text: op.etiqueta !== undefined ? op.etiqueta : String(op.valor) })
           ))),
-        (clase === "sin_tema" || clase === "tema_ambiguo" || clase === "anterior_sin_tema") ? estadoEvento(d, actual) : null
+        (clase === "sin_tema" || clase === "tema_ambiguo") ? estadoEvento(d, actual) : null
       ));
     });
     cuerpo.appendChild(g);

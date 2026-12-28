@@ -371,7 +371,7 @@ def asignar_todos(eventos, manual=None, catalogo=CATALOGO):
             # solo se pregunta por los eventos de los 7 días del turno; los del turno anterior no piden decisión
             if ev.get("en_turno", True):
                 pendientes.append(_decision_tema(ev, res, catalogo))
-            else:   # opcional: se muestran para poder agregarlos a mano (antes desaparecían sin aviso)
+            else:   # no se pregunta por ellos; solo quedan anotados en el registro
                 opcionales.append({**_decision_tema(ev, res, catalogo), "clase": "anterior_sin_tema"})
         por_id[eid] = res
     orden = {str(e.get("id")): GRAVEDAD.get(e.get("tipo"), 0) for e in eventos}
@@ -1269,9 +1269,9 @@ def armar_plan(analisis, params, decisiones=None, calcular=None):
         log.append(f"⚠ {len(set(ya_anteriores))} evento(s) de los focos ya se usaron en un Assurance anterior")
     opc = asig["opcionales"]
     if opc:
-        log.append(f"⚠ {len(opc)} evento(s) del turno anterior sin tema: no entran solos; puedes agregarlos en Decisiones: "
+        log.append(f"⚠ {len(opc)} evento(s) del turno anterior sin tema: no se consideran: "
                    + ", ".join(f"{by_id[d['id']]['tipo']} {d['id']}" for d in opc))
     if decisiones_out:
         log.append(f"⚠ {len(decisiones_out)} decisión(es) pendientes para el usuario")
     log.append("✔ Plan armado")
-    return {"plan": plan, "qa": qa, "decisiones": decisiones_out, "opcionales": opc, "log": log}
+    return {"plan": plan, "qa": qa, "decisiones": decisiones_out, "log": log}
