@@ -696,6 +696,7 @@ function pintarDecisiones() {
   const cuerpo = $("decCuerpo");
   cuerpo.innerHTML = "";
   pintarContadorPendientes();
+  pintarFuera(cuerpo);
   if (!decs.length) {
     cuerpo.appendChild(el("div", { class: "estado", text: "No hay decisiones por tomar: el análisis no encontró casos dudosos." }));
     return;
@@ -737,6 +738,27 @@ function pintarDecisiones() {
     });
     cuerpo.appendChild(g);
   });
+}
+
+const ddmm = f => String(f || "").slice(5, 10).split("-").reverse().join("-");
+
+/** Arriba de todo: eventos posteriores al cierre (no se leen) y N1/N2 que no formaron foco, con su botón. */
+function pintarFuera(cuerpo) {
+  const qa = (AS.res && AS.res.qa) || {};
+  const post = qa.posteriores_cierre || [];
+  if (post.length) {
+    const cierre = $("fCierre").value;
+    cuerpo.appendChild(el("div", { class: "errores", id: "avisoPost" },
+      el("b", { text: `${post.length} evento(s) del Excel no se consideraron: son posteriores a la fecha de cierre (${ddmm(cierre)}). Si deben entrar, cambia la fecha de cierre y vuelve a analizar.` }),
+      el("ul", { class: "lista" }, post.map(e => el("li", { text: `${e.tipo || "?"} ${e.id} (${ddmm(e.fecha)}) · ${e.titulo}` })))));
+  }
+  const fuera = (qa.n1n2_fuera || []).filter(x => x && x.tema_id);
+  if (!fuera.length) return;
+  cuerpo.appendChild(el("div", { class: "dgrupo", id: "n1n2Fuera" }, el("h3", { text: "ACC, CAAP, HAP y CBP que quedaron fuera (puedes agregarlos)" }),
+    fuera.map(x => el("div", { class: "dec" },
+      (x.detalle || []).map(e => el("div", { class: "dtit", text: `${e.tipo} ${e.id} (${ddmm(e.fecha)}) · ${e.titulo}` })),
+      el("div", { class: "mut", text: `Tema: ${x.tema} · Motivo: ${x.motivo || "—"}` }),
+      el("button", { class: "sec", type: "button", text: "Agregar al Assurance", onclick: () => alternarIncluir(x.tema_id) })))));
 }
 
 function pintarContadorPendientes() {
@@ -1083,7 +1105,7 @@ function pintarQA() {
     .filter(l => l.includes("⚠") && l.includes("[DATO FALTANTE]"));
 
   const incluidos = qa.incluidos_manual;
-  usadas.add("incluidos_manual");
+  usadas.add("incluidos_manual"); usadas.add("posteriores_cierre");
   const secciones = [
     ["Eventos leídos por tipo (ACC / CAAP / HAP / CBP / HBP)", leidos],
     ["Agregados manualmente al Assurance", incluidos && incluidos.length ? listaConBoton(incluidos, true) : undefined],

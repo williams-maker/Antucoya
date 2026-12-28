@@ -1171,7 +1171,9 @@ def armar_plan(analisis, params, decisiones=None, calcular=None):
     def info_fuera(x):
         return {"tema_id": x.get("tema"), "tema": cat[x["tema"]]["tema"] if x.get("tema") in cat else x.get("tema"),
                 "ids": [e["id"] for e in x.get("eventos") or []], "n1n2": x.get("n1n2", 0),
-                "hbp": x.get("hbp", 0), "motivo": x.get("motivo")}
+                "hbp": x.get("hbp", 0), "motivo": x.get("motivo"),
+                "detalle": [{"id": e["id"], "tipo": by_id[e["id"]]["tipo"], "fecha": e.get("fecha"),
+                             "titulo": by_id[e["id"]].get("titulo") or ""} for e in x.get("eventos") or []]}
     fuera_todos = [info_fuera(x) for x in (res_calc.get("fuera") or [])] + \
                   [info_fuera(x) for x in (res_calc.get("excluidos") or [])]
     n1n2_fuera = [x for x in fuera_todos if x["n1n2"] > 0]
@@ -1248,6 +1250,7 @@ def armar_plan(analisis, params, decisiones=None, calcular=None):
         "focos": qa_focos,
         "n1n2_fuera": n1n2_fuera,
         "incluidos_manual": incluidos_manual,
+        "posteriores_cierre": analisis.get("posteriores") or [],
         "temas_solo_hbp_excluidos": solo_hbp_excl,
         "revalorizaciones_aplicadas": rev_info,
         "revalorizaciones_sin_decidir": rev_pend,

@@ -600,6 +600,7 @@ def analizar(excel_bytes, params):
         "hbp_sin_tema": hbp_sin_tema,
         "sin_tipo": sin_tipo,
         "sin_fecha": sin_fecha,
+        "posteriores": [{"id": e["id"], "tipo": e["tipo"], "fecha": e["fecha"], "titulo": e["titulo"]} for e in posteriores],
         "log": log,
     }
 
