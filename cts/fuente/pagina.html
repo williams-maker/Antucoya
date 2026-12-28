@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cambio de Turno Seguro · Generador</title>
+<style>
+:root{--teal:#00778B;--ink:#1f2a30;--mut:#5C6870;--bg:#F4F6F7;--line:#D9E2E5;--ok:#2F6B1E;--bad:#C2202A}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--teal);color:#fff;padding:18px 28px;display:flex;align-items:center;gap:14px}
+header .dots span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+h1{font-size:18px;margin:0}header small{opacity:.9}
+main{max-width:1020px;margin:22px auto;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin-bottom:16px}
+h2{font-size:15px;color:var(--teal);margin:0 0 10px}h3{font-size:13px;margin:16px 0 6px}
+.paso{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:8px}
+button{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer}
+button:disabled{background:#AEBBC0;cursor:not-allowed}
+button.sec{background:#fff;color:var(--teal);border:1px solid var(--line);padding:3px 9px;font-size:12px}
+.drop{display:block;border:2px dashed #B9C8CD;border-radius:10px;padding:26px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.on{border-color:var(--teal);background:#EAF2F4}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:760px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}}
+.arch{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12.5px;overflow-wrap:anywhere}
+.arch b{display:block}.arch.ok{border-color:#9CC58A;background:#F2F8EE}
+label.c{display:block;font-size:12.5px;color:var(--mut)}
+input[type=date],input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid #B9C8CD;border-radius:6px;font:inherit;color:var(--ink);margin-top:3px}
+textarea{min-height:92px;resize:vertical;font-size:13px}
+.ay{font-size:12.5px;color:var(--mut);margin:0 0 8px}
+.lam{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:5px 0;background:#fff}
+.lam .n{width:22px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.lam .t{flex:1;min-width:0}.lam .t small{display:block;color:var(--mut)}
+.lam canvas{width:92px;height:52px;border:1px solid var(--line);border-radius:3px;flex:none}
+.rev{list-style:none;padding:0;margin:0 0 12px}.rev li{padding:7px 10px;border-radius:6px;margin:4px 0;background:#F1F4F5}
+.rev li.error{background:#FBEAEB;color:var(--bad)}.rev li.bien{background:#F2F8EE;color:var(--ok)}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+#log{font-size:12.5px;max-height:200px;overflow:auto;margin:10px 0 0;padding-left:18px}
+:focus-visible{outline:2px solid #2C9FB0;outline-offset:1px}
+footer{text-align:center;color:var(--mut);font-size:12px;margin:24px}
+</style></head><body>
+<header><div class="dots"><span style="background:#F2A900"></span><span style="background:#D22630"></span><span style="background:#7FC4CF"></span><span style="background:#fff"></span></div>
+<div><h1>Cambio de Turno Seguro · Generador</h1><small>Los archivos se procesan en tu navegador; no se suben a ningún servidor</small></div></header>
+<main>
+<p id="motor" role="status">Preparando el motor (20 a 40 segundos la primera vez)…</p>
+<section class="card"><h2><span class="paso">1</span>Sube las cuatro fuentes</h2>
+<label class="drop" id="drop"><input type="file" id="files" multiple accept=".pptx,.pdf,.xlsx" hidden><b>Arrastra aquí los archivos juntos</b><br>o haz clic para elegirlos. La página reconoce cuál es cada uno.</label>
+<div class="g4" id="archs"></div><p class="bad" id="errA" role="alert"></p></section>
+<section class="card"><h2><span class="paso">2</span>Datos del turno</h2>
+<div class="g4"><label class="c">Inicio del turno<input type="date" id="desde"></label><label class="c">Término del turno<input type="date" id="hasta"></label><label class="c">Fecha del CTS<input type="date" id="fecha_cts"></label><label class="c">Fecha de corte de los datos<input type="date" id="corte"></label></div>
+<div class="g3" style="margin-top:12px"><label class="c">Portada: responsables (uno por línea)<textarea id="roles">Líder Antucoya
+IGR Antucoya
+IGR JEJ</textarea></label>
+<div><label class="c">Líder del foro<input type="text" id="lider"></label><label class="c">Time keeper<input type="text" id="time"></label></div>
+<div><label class="c">Presentación y compromisos<input type="text" id="presenta"></label><label class="c">Lugar<input type="text" id="lugar" value="Sala de reuniones GPRO"></label></div></div></section>
+<section class="card" id="sL" hidden><h2><span class="paso">3</span>Láminas del CTS</h2><p class="ay">Este es el orden en que saldrán. Muévelas, quítalas o agrega otras de la lista de abajo.</p><div id="lams"></div>
+<h3>Otras láminas disponibles</h3><div id="otras"></div></section>
+<section class="card" id="sP" hidden><h2><span class="paso">4</span>¿Qué hicimos para sostener el resultado?</h2><p class="ay">Propuesta tomada del Assurance. Corrígela y completa lo que falta, un punto por línea.</p><div class="g3" id="kpis"></div><div class="g3" id="paneles" style="margin-top:12px"></div><label class="c" style="margin-top:10px">Pregunta de cierre<input type="text" id="cierre"></label></section>
+<section class="card" id="sA" hidden><h2><span class="paso">5</span>Acciones de seguimiento del turno entrante</h2><p class="ay">Se escriben a mano, una por línea. Los eventos abiertos en SAP ya vienen propuestos.</p><div class="g3" id="acc"></div></section>
+<section class="card"><h2><span class="paso">6</span>Revisa y genera</h2><ul class="rev" id="rev"></ul><button id="gen" disabled>Generar CTS</button> <button id="desc" hidden>Descargar</button><p id="est" role="status"></p><ul id="log"></ul></section>
+</main><footer>Generador CTS GPRO · v1.0</footer>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script>
+"use strict";
+const EMB=/*EMB*/{};
+const $=i=>document.getElementById(i), b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const el=(t,a={},...h)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="text")e.textContent=v;else if(k==="value"||k==="disabled"||k==="className")e[k]=v;else e.setAttribute(k,v)}e.append(...h);return e};
+const FU={tfd:["Entrega de fin de semana (TFD)",".pptx"],jej:["CTS JEJ",".pdf o .pptx"],sap:["Data SAP reportes",".xlsx"],ass:["Cumplimiento Assurance",".pptx"]};
+const A={}, S={lams:[],otras:[],pulso:null,sap:null,pdf:null,acc:null};
+let PY=null,salida=null,nombre="";
+const err=e=>{const l=String(e.message||e).trim().split("\n");return l[l.length-1].replace(/^(\w+\.)*\w*(Error|Exception):\s*/,"")};
+async function py(cod,v={}){for(const k in v)PY.globals.set(k,v[k]);return JSON.parse(await PY.runPythonAsync("import json,cts_engine as M\n"+cod))}
+async function motor(){try{
+  PY=await loadPyodide();await PY.loadPackage(["lxml","pillow","micropip"]);
+  const ws=Object.keys(EMB.ruedas);ws.forEach(w=>PY.FS.writeFile("/tmp/"+w,b64(EMB.ruedas[w])));
+  await PY.runPythonAsync(`import micropip\nawait micropip.install(${JSON.stringify(ws.map(w=>"emfs:/tmp/"+w))},deps=False)`);
+  PY.FS.writeFile("cts_engine.py",b64(EMB.motor));await PY.runPythonAsync("import cts_engine");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  $("motor").textContent="Motor listo.";$("motor").className="ok";if(Object.keys(A).length)await leer();
+}catch(e){console.error(e);$("motor").textContent="No se pudo cargar el motor: "+err(e)+". Revisa tu conexión y recarga con Ctrl+F5.";$("motor").className="bad"}}
+function pintaA(){$("archs").replaceChildren(...Object.entries(FU).map(([k,[n,x]])=>el("div",{className:"arch"+(A[k]?" ok":"")},el("b",{text:n}),A[k]?A[k].nombre:"Falta · "+x)))}
+const cap=(s,r)=>r.test(s.normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+async function recibir(fs){$("errA").textContent="";
+  for(const f of fs){const n=f.name.toLowerCase();let k;
+    if(n.endsWith(".xlsx"))k="sap";else if(n.endsWith(".pdf"))k="jej";else if(n.endsWith(".pptx"))k=cap(n,/assurance/)?"ass":cap(n,/entrega|fin.?de.?semana|tfd|desemana/)?"tfd":"jej";
+    else{$("errA").textContent=`«${f.name}» no sirve: usa .pptx, .pdf o .xlsx.`;continue}
+    A[k]={nombre:f.name,pdf:n.endsWith(".pdf"),b:new Uint8Array(await f.arrayBuffer())}}
+  pintaA();if(PY&&$("motor").className==="ok")await leer()}
+const MES="enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+const iso=(a,m,d)=>`${a}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+function fechas(t){const m=t.match(/(\d{1,2})(?: de ([a-z]+))? al (\d{1,2}) de ([a-z]+) (?:de |del )?(\d{4})/i);if(!m)return;
+  const h=MES.indexOf(m[4].toLowerCase())+1,d=m[2]?MES.indexOf(m[2].toLowerCase())+1:h;if(!h||!d)return;
+  $("desde").value=iso(d>h?m[5]-1:m[5],d,m[1]);$("hasta").value=$("corte").value=iso(m[5],h,m[3]);
+  const c=new Date($("hasta").value+"T12:00");c.setDate(c.getDate()+1);$("fecha_cts").value=c.toISOString().slice(0,10)}
+async function leerPdf(){S.pdf=await pdfjsLib.getDocument({data:A.jej.b.slice()}).promise;const r=[];
+  for(let n=1;n<=S.pdf.numPages;n++){const p=await S.pdf.getPage(n),H=p.view[3],it=(await p.getTextContent()).items.filter(i=>i.str.trim());
+    const top=it.filter(i=>i.transform[5]>H*.8&&i.str.trim().length>1),m=Math.max(0,...top.map(i=>i.height));
+    const tit=top.filter(i=>i.height>m*.93).map(i=>i.str).join(" ").replace(/\s+/g," ").trim();
+    r.push({n,titulo:(tit||it.map(i=>i.str).join(" ")||"(sin texto)").slice(0,120),texto:it.map(i=>i.str).join(" ").replace(/\s+/g," "),imagenes:0})}
+  return r}
+async function leer(){$("errA").textContent="";$("est").textContent="Leyendo los archivos…";await new Promise(r=>setTimeout(r,30));const inv={};
+  for(const k of["tfd","jej"])if(A[k])try{inv[k]=A[k].pdf?await leerPdf():await py("json.dumps(M.inventario_pptx(D.to_py()))",{D:A[k].b})}catch(e){$("errA").textContent+=`${FU[k][0]}: ${err(e)} `}
+  if(inv.jej&&!$("desde").value)fechas(inv.jej.slice(0,3).map(l=>l.texto).join(" "));
+  let as=null;if(A.ass)try{as=await py("json.dumps(M.leer_assurance(D.to_py()))",{D:A.ass.b})}catch(e){$("errA").textContent+="Assurance: "+err(e)+" "}
+  await leerSap();
+  const L=(k,l,x={})=>({tipo:A[k].pdf?"imagen":"pptx",archivo:k,n:l.n,clave:`${k}_${l.n}`,titulo:l.titulo,texto:l.texto,fuente:FU[k][0],...x});
+  const T=k=>(inv[k]||[]).map(l=>L(k,l,k==="tfd"&&l.titulo==="(sin texto)"&&l.imagenes?{titulo:"Reporte flash (imágenes, sin texto)"}:{}));
+  const tfd=T("tfd"),jej=T("jej"),toma=(a,r)=>a.filter(l=>cap(l.titulo,r)),G=(tipo,titulo,fuente)=>({tipo,titulo,fuente});
+  const alt=(r)=>{const x=toma(tfd,r);return x.length?x:toma(jej,r).slice(0,1)};
+  const prop=[G("portada","Portada","Datos del turno"),G("agenda","Estándar del foro","Lámina fija"),...toma(jej,/^indicadores (antucoya|gpro)/i),...alt(/^reporte flash/i).slice(0,2),
+    G("eventos","Eventos del turno en SAP","Data SAP"),...alt(/^gestion en seguridad .*(fin de semana|\d)/i),...alt(/desempeno assurance/i),G("pulso","¿Qué hicimos para sostener el resultado?","Assurance + edición"),
+    ...toma(jej,/^tendencia/i),...toma(jej,/^analisis ultimas/i),...toma(jej,/^tablero de compromisos/i),...toma(jej,/turno entrante\s*$/i).filter(l=>!cap(l.titulo,/focos de atencion/i)),G("acciones","Acciones de seguimiento","Escritas a mano")];
+  S.lams=prop;S.otras=[...tfd,...jej].filter(l=>!prop.includes(l));
+  const v=id=>$(id).value;S.pulso=await py("json.dumps(M.proponer_pulso(json.loads(Q),W))",{Q:JSON.stringify(as),W:v("desde")?`${v("desde").slice(8)}-${v("desde").slice(5,7)} al ${v("hasta").slice(8)}-${v("hasta").slice(5,7)}`:""});
+  S.acc=[{titulo:"PUMA",items:[]},{titulo:"OTRAS EECC",items:[]},{titulo:"TRANSVERSALES GPRO · SSO",items:[]}];
+  (S.sap?S.sap.abiertos:[]).forEach(e=>S.acc[/puma/i.test(e.empresa)?0:/antucoya/i.test(e.empresa)?2:1].items.push(`Verificar cierre en SAP del evento ${e.id}: ${e.titulo}`));
+  pintaEd();pintaL();["sL","sP","sA"].forEach(i=>$(i).hidden=false);$("est").textContent="";miniaturas()}
+async function leerSap(){S.sap=null;if(A.sap&&$("desde").value&&$("hasta").value)try{S.sap=await py("json.dumps(M.leer_sap(D.to_py(),X,Y))",{D:A.sap.b,X:$("desde").value,Y:$("hasta").value})}catch(e){$("errA").textContent+="Excel SAP: "+err(e)}}
+const minis={};
+async function render(n,w){const p=await S.pdf.getPage(n),c=document.createElement("canvas"),k=w/p.getViewport({scale:1}).width,v=p.getViewport({scale:k});c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext("2d"),viewport:v}).promise;return c}
+async function miniaturas(){if(!S.pdf||!A.jej||!A.jej.pdf)return;const de=S.pdf;for(const l of[...S.lams,...S.otras]){if(l.tipo!=="imagen"||S.pdf!==de)continue;const c=await render(l.n,184);c.setAttribute("aria-hidden","true");minis[l.clave]=c;const h=document.querySelector(`[data-m="${l.clave}"]`);if(h)h.replaceWith(c)}}
+const mini=l=>l.tipo==="imagen"?[minis[l.clave]||el("canvas",{"data-m":l.clave,"aria-hidden":"true"})]:[];
+const pie=l=>l.n?`${l.fuente} · lámina ${l.n}${l.tipo==="imagen"?" · entra como imagen":" · editable"}`:l.fuente;
+function pintaL(){const m=(i,d)=>{const[x]=S.lams.splice(i,1);S.lams.splice(i+d,0,x);pintaL()};
+  $("lams").replaceChildren(...S.lams.map((l,i)=>el("div",{className:"lam"},el("span",{className:"n",text:i+1}),...mini(l),el("div",{className:"t",text:l.titulo},el("small",{text:pie(l)})),
+    el("button",{className:"sec",text:"↑","aria-label":"Subir "+l.titulo,disabled:!i,onclick:()=>m(i,-1)}),el("button",{className:"sec",text:"↓","aria-label":"Bajar "+l.titulo,disabled:i===S.lams.length-1,onclick:()=>m(i,1)}),
+    el("button",{className:"sec",text:"Quitar",onclick:()=>{S.otras.unshift(...S.lams.splice(i,1));pintaL()}}))));
+  $("otras").replaceChildren(...S.otras.map((l,i)=>el("div",{className:"lam"},...mini(l),el("div",{className:"t",text:l.titulo},el("small",{text:pie(l)})),el("button",{className:"sec",text:"Agregar",onclick:()=>{const u=S.lams.length&&S.lams[S.lams.length-1].tipo==="acciones"?S.lams.length-1:S.lams.length;S.lams.splice(u,0,...S.otras.splice(i,1));pintaL()}}))));
+  revisa()}
+function campo(t,o,k,area){const e=el(area?"textarea":"input",{...(area?{}:{type:"text"}),value:area?o[k].join("\n"):o[k],oninput:x=>{o[k]=area?x.target.value.split("\n").map(s=>s.trim()).filter(Boolean):x.target.value;revisa()}});return el("label",{className:"c",text:t},e)}
+function pintaEd(){$("kpis").replaceChildren(...S.pulso.kpis.map(k=>el("div",{},campo(k.etiqueta,k,"valor"),campo("Nota",k,"nota"))));
+  $("paneles").replaceChildren(...S.pulso.paneles.map(p=>campo(`${p.rotulo} · ${p.titulo}`,p,"items",1)));$("cierre").value=S.pulso.cierre;
+  $("acc").replaceChildren(...S.acc.map(g=>el("div",{},campo("Grupo",g,"titulo"),campo("Acciones",g,"items",1))))}
+$("cierre").oninput=e=>{if(S.pulso)S.pulso.cierre=e.target.value};
+const v=i=>$(i).value;
+const plan=()=>({turno:{desde:v("desde"),hasta:v("hasta"),fecha_cts:v("fecha_cts"),corte:v("corte")},roles:v("roles").split("\n").filter(s=>s.trim()),agenda:{lider:v("lider"),time:v("time"),presenta:v("presenta"),lugar:v("lugar")},
+  laminas:S.lams.map(l=>({...l,...(l.tipo==="pulso"?{datos:S.pulso}:l.tipo==="acciones"?{grupos:S.acc}:l.tipo==="eventos"?{eventos:S.sap?S.sap.turno:[]}:{})}))});
+let tr;function revisa(){clearTimeout(tr);tr=setTimeout(revisar,250)}
+async function revisar(){const p=plan(),r=[];$("desc").hidden=true;
+  if(!A.tfd)r.push({nivel:"error",texto:"Falta la entrega de fin de semana (TFD): es la base del archivo."});
+  if(Object.values(p.turno).some(x=>!x))r.push({nivel:"error",texto:"Completa las cuatro fechas del turno."});
+  const bloq=r.length>0;
+  if(!A.jej)r.push({nivel:"aviso",texto:"Falta el CTS JEJ: el CTS saldrá sin indicadores, tendencias ni proyectos."});
+  if(!A.sap)r.push({nivel:"aviso",texto:"Falta el Excel SAP: no se pueden revisar los eventos."});
+  if(!A.ass)r.push({nivel:"aviso",texto:"Falta el Assurance: la lámina «¿Qué hicimos…?» queda por completar."});
+  if(!bloq&&S.lams.length)try{r.push(...await py("json.dumps(M.revisar(json.loads(Q),json.loads(Z)))",{Q:JSON.stringify(p),Z:JSON.stringify(S.sap)}))}catch(e){r.push({nivel:"error",texto:err(e)})}
+  const t=S.pulso&&!S.pulso.paneles[2].items.length;if(t&&S.lams.some(l=>l.tipo==="pulso"))r.push({nivel:"aviso",texto:"«Transferimos» está vacío: saldrá como [DATO FALTANTE]."});
+  $("rev").replaceChildren(...(r.length?r:[{nivel:"bien",texto:"Sin observaciones."}]).map(x=>el("li",{className:x.nivel,text:(x.nivel==="error"?"Corregir: ":x.nivel==="aviso"?"Revisar: ":"")+x.texto})));
+  $("gen").disabled=bloq||!S.lams.length}
+["desde","hasta","fecha_cts","corte"].forEach(i=>$(i).onchange=async()=>{if(PY&&(i==="desde"||i==="hasta")){$("errA").textContent="";await leerSap()}revisa()});
+$("gen").onclick=async()=>{$("gen").disabled=true;$("log").replaceChildren();$("est").className="";try{
+  const p=plan(),ar={tfd:A.tfd.b,logo_sge:b64(EMB.logo)};if(A.jej&&!A.jej.pdf)ar.jej=A.jej.b;
+  const im=p.laminas.filter(l=>l.tipo==="imagen");for(const[i,l]of im.entries()){$("est").textContent=`Preparando láminas del CTS JEJ (${i+1} de ${im.length})…`;const c=await render(l.n,1920);ar[l.clave]=new Uint8Array(await(await new Promise(r=>c.toBlob(r,"image/jpeg",.9))).arrayBuffer())}
+  $("est").textContent="Armando el PowerPoint…";await new Promise(r=>setTimeout(r,40));
+  const o=await py("_o,_l=M.generar(json.loads(Q),{k:bytes(b) for k,b in F.to_py().items()})\njson.dumps({'log':_l,'nombre':M.nombre_archivo(json.loads(Q)['turno']['fecha_cts'])})",{Q:JSON.stringify(p),F:ar});
+  const b=PY.globals.get("_o");salida=b.toJs().slice();b.destroy();nombre=o.nombre;
+  $("log").replaceChildren(...o.log.map(t=>el("li",{text:t,className:t[0]==="⚠"?"bad":""})));
+  const m=o.log.filter(t=>t[0]==="⚠").length;$("est").textContent=m?`CTS generado con ${m} problema(s): míralos abajo.`:`CTS listo: ${p.laminas.length} láminas.`;$("est").className=m?"bad":"ok";
+  $("desc").textContent="Descargar "+nombre;$("desc").hidden=false}catch(e){console.error(e);$("est").textContent="No se pudo generar: "+err(e);$("est").className="bad"}$("gen").disabled=false};
+$("desc").onclick=()=>{const u=URL.createObjectURL(new Blob([salida],{type:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}));const a=el("a",{href:u,download:nombre});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1e4)};
+$("files").onchange=e=>{recibir([...e.target.files]);e.target.value=""};
+const d=$("drop");d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");recibir([...e.dataTransfer.files])};
+pintaA();motor();
+</script></body></html>
