@@ -418,6 +418,12 @@ def analizar(excel_bytes, params):
             ev["en_assurance_anterior"] = ya_usados.get(ev["id"], [])
             eventos_actual.append(ev)
 
+    posteriores = [ev for f_obj, ev in todos_eventos if f_obj > actual_hasta]
+    if posteriores:
+        altos = [f"{ev['tipo'] or '?'} {ev['id']} ({ev['fecha'][8:]}-{ev['fecha'][5:7]})" for ev in posteriores if ev["tipo"] != "HBP"]
+        log.append(f"⚠ {len(posteriores)} evento(s) con fecha posterior al cierre ({actual_hasta:%d-%m-%Y}) no se consideran"
+                   + (". N1/N2: " + ", ".join(altos[:12]) + ("…" if len(altos) > 12 else "") if altos else ""))
+
     # Orden actual: fecha desc, luego id
     eventos_actual.sort(key=lambda x: (x["fecha"], x["id"]), reverse=True)
 

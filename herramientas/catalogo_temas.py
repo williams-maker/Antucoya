@@ -352,7 +352,7 @@ def asignar_todos(eventos, manual=None, catalogo=CATALOGO):
     manual = {str(k): v for k, v in (manual or {}).items()}
     manual.update(TEMA_FORZADO)
     ids_cat = {t["id"] for t in catalogo}
-    por_id, pendientes = {}, []
+    por_id, pendientes, opcionales = {}, [], []
     for ev in eventos:
         eid = str(ev.get("id"))
         res = asignar_tema(ev, catalogo)
@@ -371,10 +371,13 @@ def asignar_todos(eventos, manual=None, catalogo=CATALOGO):
             # solo se pregunta por los eventos de los 7 días del turno; los del turno anterior no piden decisión
             if ev.get("en_turno", True):
                 pendientes.append(_decision_tema(ev, res, catalogo))
+            else:   # opcional: se muestran para poder agregarlos a mano (antes desaparecían sin aviso)
+                opcionales.append({**_decision_tema(ev, res, catalogo), "clase": "anterior_sin_tema"})
         por_id[eid] = res
     orden = {str(e.get("id")): GRAVEDAD.get(e.get("tipo"), 0) for e in eventos}
     pendientes.sort(key=lambda d: -orden.get(d["id"], 0))
-    return {"por_id": por_id, "pendientes": pendientes}
+    opcionales.sort(key=lambda d: -orden.get(d["id"], 0))
+    return {"por_id": por_id, "pendientes": pendientes, "opcionales": opcionales}
 
 # ----------------------------------------------------------------------
 # Revalorización (solo sugerencia)
@@ -1261,7 +1264,11 @@ def armar_plan(analisis, params, decisiones=None, calcular=None):
     }
     if ya_anteriores:
         log.append(f"⚠ {len(set(ya_anteriores))} evento(s) de los focos ya se usaron en un Assurance anterior")
+    opc = asig["opcionales"]
+    if opc:
+        log.append(f"⚠ {len(opc)} evento(s) del turno anterior sin tema: no entran solos; puedes agregarlos en Decisiones: "
+                   + ", ".join(f"{by_id[d['id']]['tipo']} {d['id']}" for d in opc))
     if decisiones_out:
         log.append(f"⚠ {len(decisiones_out)} decisión(es) pendientes para el usuario")
     log.append("✔ Plan armado")
-    return {"plan": plan, "qa": qa, "decisiones": decisiones_out, "log": log}
+    return {"plan": plan, "qa": qa, "decisiones": decisiones_out, "opcionales": opc, "log": log}

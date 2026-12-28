@@ -56,6 +56,7 @@ def resumen(excel_bytes):
 def _armar(decisiones):
     r = T.armar_plan(_AN, _P, decisiones or None, A.calcular_nivel_y_prioridad)
     return json.dumps({"ok": True, "plan": r["plan"], "qa": r["qa"], "decisiones": r["decisiones"],
+                       "opcionales": r.get("opcionales") or [],
                        "log": list(_AN.get("log", [])) + list(r.get("log", [])),
                        "nombre": A.nombre_archivo(_P["turno"], _P["vigencia"]),
                        "ruta": _ruta()}, ensure_ascii=False, default=str)
