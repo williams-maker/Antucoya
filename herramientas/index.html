@@ -696,7 +696,7 @@ function pintarDecisiones() {
   const cuerpo = $("decCuerpo");
   cuerpo.innerHTML = "";
   pintarContadorPendientes();
-  pintarFuera(cuerpo);
+  pintarPosteriores(cuerpo);
   if (!decs.length) {
     cuerpo.appendChild(el("div", { class: "estado", text: "No hay decisiones por tomar: el análisis no encontró casos dudosos." }));
     return;
@@ -742,8 +742,8 @@ function pintarDecisiones() {
 
 const ddmm = f => String(f || "").slice(5, 10).split("-").reverse().join("-");
 
-/** Arriba de todo: eventos posteriores al cierre (no se leen) y N1/N2 que no formaron foco, con su botón. */
-function pintarFuera(cuerpo) {
+/** Aviso de eventos posteriores al cierre (no se consideran). */
+function pintarPosteriores(cuerpo) {
   const qa = (AS.res && AS.res.qa) || {};
   const post = qa.posteriores_cierre || [];
   if (post.length) {
@@ -752,13 +752,6 @@ function pintarFuera(cuerpo) {
       el("b", { text: `${post.length} evento(s) del Excel no se consideraron: son posteriores a la fecha de cierre (${ddmm(cierre)}). Si deben entrar, cambia la fecha de cierre y vuelve a analizar.` }),
       el("ul", { class: "lista" }, post.map(e => el("li", { text: `${e.tipo || "?"} ${e.id} (${ddmm(e.fecha)}) · ${e.titulo}` })))));
   }
-  const fuera = (qa.n1n2_fuera || []).filter(x => x && x.tema_id);
-  if (!fuera.length) return;
-  cuerpo.appendChild(el("div", { class: "dgrupo", id: "n1n2Fuera" }, el("h3", { text: "ACC, CAAP, HAP y CBP que quedaron fuera (puedes agregarlos)" }),
-    fuera.map(x => el("div", { class: "dec" },
-      (x.detalle || []).map(e => el("div", { class: "dtit", text: `${e.tipo} ${e.id} (${ddmm(e.fecha)}) · ${e.titulo}` })),
-      el("div", { class: "mut", text: `Tema: ${x.tema} · Motivo: ${x.motivo || "—"}` }),
-      el("button", { class: "sec", type: "button", text: "Agregar al Assurance", onclick: () => alternarIncluir(x.tema_id) })))));
 }
 
 function pintarContadorPendientes() {
@@ -1062,6 +1055,11 @@ function listaConBoton(v, quitar) {
     const ids = (x.ids || []).join(", ");
     const det = quitar ? (x.ids && x.ids.length ? " · eventos: " + ids : "")
       : ` · eventos: ${ids || "—"} · N1/N2: ${x.n1n2 || 0} · HBP: ${x.hbp || 0} · motivo: ${x.motivo || "—"}`;
+    const evs = quitar ? [] : (x.detalle || []);
+    if (evs.length) return el("li", { style: "margin-bottom:10px" },
+      evs.map(e => el("div", { class: "dtit", text: `${e.tipo} ${e.id} (${ddmm(e.fecha)}) · ${e.titulo}` })),
+      el("div", { class: "devid", text: `Tema: ${x.tema} · Motivo: ${x.motivo || "—"}` }),
+      el("button", { class: "sec", type: "button", text: "Agregar al Assurance", onclick: () => alternarIncluir(x.tema_id) }));
     return el("li", {},
       el("span", { text: x.tema + det + " " }),
       el("button", { class: "sec", type: "button", text: quitar ? "Quitar del Assurance" : "Agregar al Assurance",
@@ -1109,7 +1107,7 @@ function pintarQA() {
   const secciones = [
     ["Eventos leídos por tipo (ACC / CAAP / HAP / CBP / HBP)", leidos],
     ["Agregados manualmente al Assurance", incluidos && incluidos.length ? listaConBoton(incluidos, true) : undefined],
-    ["N1/N2 que quedaron fuera de los 5 focos (con su motivo)", listaConBoton(fuera, false)],
+    ["ACC, CAAP, HAP y CBP que quedaron fuera (puedes agregarlos)", listaConBoton(fuera, false)],
     ["Temas solo-HBP excluidos", listaConBoton(soloHBP, false)],
     ["Eventos sin resolver", sinResolver],
     ["Datos faltantes", faltantes],
