@@ -1,0 +1,10 @@
+name: prueba-servidor
+on:
+  push:
+    branches: [prueba-servidor]
+jobs:
+  hola:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: echo ok
