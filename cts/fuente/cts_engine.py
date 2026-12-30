@@ -12,7 +12,7 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT, RELATIONSHIP_TARGET_MODE
 from pptx.oxml.ns import qn
 from PIL import Image
 
-VERSION = "1.0"
+VERSION = "1.1"
 W, H = 12192000, 6858000
 C = lambda h: RGBColor.from_string(h)
 NAVY, TEAL, GRIS, ROJO, TEXTO, BORDE, VERDE = map(C, "001B44 0E7C86 404040 D22630 1F2D3D DADFE3 1E8449".split())
@@ -284,14 +284,14 @@ def _largo(d):
 def _portada(prs, plan, arch, l):
     s, t = _nueva(prs, "6_Diseño personalizado", "En blanco"), plan["turno"]
     d, h = _f(t["desde"]), _f(t["hasta"])
-    b = _caja(s, 0, 1.15, 13.333, 1.75, GRIS); tf = b.text_frame; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    # La foto y los logos vienen en una imagen que carga el usuario (no se publica con el código)
+    if arch.get("portada"): s.shapes.add_picture(io.BytesIO(bytes(arch["portada"])), 0, 0, prs.slide_width, prs.slide_height)
+    else: _caja(s, 0, 0, 13.333, 7.5, GRIS)
     ini = str(d.day) if (d.month, d.year) == (h.month, h.year) else _largo(d) + (f" de {d.year}" if d.year != h.year else "")
-    _llenar(tf, ["CAMBIO DE TURNO SEGURO 2.0", f"Semana del {ini} al {_largo(h)} de {h.year}", "Antucoya / Gerencia de Proyectos"], 22, BLANCO, al=PP_ALIGN.CENTER)
-    tf.paragraphs[0].runs[0].font.size = Pt(34); tf.paragraphs[0].runs[0].font.bold = True
-    if arch.get("logo_sge"): _imagen(s, arch["logo_sge"], .5, 3.4, 4.8, 2.2)
-    _caja(s, 5.8, 3.1, .04, 3.1, C("000000"))
-    _txt(s, 6.3, 3.5, 6.4, 2.6, [*plan.get("roles", []), "", f"Fecha Cambio de Turno Seguro: {_f(t['fecha_cts']):%d/%m/%Y}",
-                               f"Fecha de corte de los datos: {_f(t['corte']):%d/%m/%Y}"], 16)
+    tf = _txt(s, 1.5, 2.65, 10.333, 1.65, ["CAMBIO DE TURNO SEGURO 2.0", f"Semana del {ini} al {_largo(h)} {h.year}", "Antucoya / Gerencia de Proyecto"],
+              22, BLANCO, al=PP_ALIGN.CENTER, ancla=MSO_ANCHOR.MIDDLE)
+    tf.paragraphs[0].runs[0].font.size = Pt(36); tf.paragraphs[0].runs[0].font.bold = True
+    _txt(s, 8.4, 5.2, 4.7, 1.9, [*[f"• {r}" for r in plan.get("roles", [])], "", f"Fecha Cambio de Turno Seguro: {_f(t['fecha_cts']):%d/%m/%Y}."], 14, BLANCO)
 
 def _agenda(prs, plan, arch, l):
     s, a = _nueva(prs, "6_Diseño personalizado", "En blanco"), plan.get("agenda") or {}
