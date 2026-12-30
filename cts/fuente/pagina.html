@@ -43,7 +43,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:24px}
 <p id="motor" role="status">Preparando el motor (20 a 40 segundos la primera vez)…</p>
 <section class="card"><h2><span class="paso">1</span>Sube las cuatro fuentes</h2>
 <label class="drop" id="drop"><input type="file" id="files" multiple accept=".pptx,.pdf,.xlsx" hidden><b>Arrastra aquí los archivos juntos</b><br>o haz clic para elegirlos. La página reconoce cuál es cada uno.</label>
-<div class="g4" id="archs"></div><p class="bad" id="errA" role="alert"></p></section>
+<div class="g4" id="archs"></div><div class="g3" style="margin-top:12px"><label class="c">Captura(s) PASSO GPRO<input type="file" id="pg" accept="image/*" multiple></label><label class="c">Captura(s) PASSO empresas (máx. 2)<input type="file" id="pe" accept="image/*" multiple></label></div><p class="bad" id="errA" role="alert"></p></section>
 <section class="card"><h2><span class="paso">2</span>Datos del turno</h2>
 <div class="g4"><label class="c">Inicio del turno<input type="date" id="desde"></label><label class="c">Término del turno<input type="date" id="hasta"></label><label class="c">Fecha del CTS<input type="date" id="fecha_cts"></label><label class="c">Fecha de corte de los datos<input type="date" id="corte"></label></div>
 <div class="g3" style="margin-top:12px"><label class="c">Portada: responsables (uno por línea)<textarea id="roles">Líder Antucoya
@@ -56,7 +56,7 @@ IGR JEJ</textarea></label>
 <section class="card" id="sP" hidden><h2><span class="paso">4</span>¿Qué hicimos para sostener el resultado?</h2><p class="ay">Propuesta tomada del Assurance. Corrígela y completa lo que falta, un punto por línea.</p><div class="g3" id="kpis"></div><div class="g3" id="paneles" style="margin-top:12px"></div><label class="c" style="margin-top:10px">Pregunta de cierre<input type="text" id="cierre"></label></section>
 <section class="card" id="sA" hidden><h2><span class="paso">5</span>Acciones de seguimiento del turno entrante</h2><p class="ay">Se escriben a mano, una por línea. Los eventos abiertos en SAP ya vienen propuestos.</p><div class="g3" id="acc"></div></section>
 <section class="card"><h2><span class="paso">6</span>Revisa y genera</h2><ul class="rev" id="rev"></ul><button id="gen" disabled>Generar CTS</button> <button id="desc" hidden>Descargar</button><p id="est" role="status"></p><ul id="log"></ul></section>
-</main><footer>Generador CTS GPRO · v1.1</footer>
+</main><footer>Generador CTS GPRO · v1.2</footer>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>
@@ -106,13 +106,15 @@ async function leer(){$("errA").textContent="";$("est").textContent="Leyendo los
   const T=k=>(inv[k]||[]).map(l=>L(k,l,k==="tfd"&&l.titulo==="(sin texto)"&&l.imagenes?{titulo:"Reporte flash (imágenes, sin texto)"}:{}));
   const tfd=T("tfd"),jej=T("jej"),toma=(a,r)=>a.filter(l=>cap(l.titulo,r)),G=(tipo,titulo,fuente)=>({tipo,titulo,fuente});
   const alt=(r)=>{const x=toma(tfd,r);return x.length?x:toma(jej,r).slice(0,1)};
-  const prop=[G("portada","Portada","Datos del turno"),G("agenda","Estándar del foro","Lámina fija"),...toma(jej,/^indicadores (antucoya|gpro)/i),...alt(/^reporte flash/i).slice(0,2),
-    G("eventos","Eventos del turno en SAP","Data SAP"),...alt(/^gestion en seguridad .*(fin de semana|\d)/i),...alt(/desempeno assurance/i),G("pulso","¿Qué hicimos para sostener el resultado?","Assurance + edición"),
-    ...toma(jej,/^tendencia/i),...toma(jej,/^analisis ultimas/i),...toma(jej,/^tablero de compromisos/i),...toma(jej,/turno entrante\s*$/i).filter(l=>!cap(l.titulo,/focos de atencion/i)),G("acciones","Acciones de seguimiento","Escritas a mano")];
+  const gest=alt(/^gestion en seguridad .*(fin de semana|\d)/i),asr=alt(/desempeno assurance|assurance en terreno/i),hall=tfd.filter(l=>cap(l.titulo+" "+(l.texto||""),/esviaciones turno|reporte de hallazgos/i)&&!cap(l.titulo,/^entrega de turno/i)).map(l=>Object.assign(l,{titulo:"Hallazgos y desviaciones del fin de semana"}));
+  const prop=[...new Set([G("portada","Portada","Datos del turno"),G("agenda","Estándar del foro","Lámina fija"),...toma(jej,/^indicadores (antucoya|gpro)/i),...alt(/^reporte flash/i).slice(0,2),
+    G("eventos","Eventos del turno en SAP","Data SAP"),...gest,...asr,...hall,G("pulso","¿Qué hicimos para sostener el resultado?","Assurance + edición"),
+    ...toma(jej,/^tendencia/i),...toma(jej,/^analisis ultimas/i),G("passo","Desempeño PASSO GPRO","Captura Power BI"),G("passo","Desempeño PASSO empresas","Captura Power BI"),
+    G("cierre_sap","Cierre reportes SAP","Data SAP"),G("acciones","Focos SSO por empresa","Escritos a mano"),...toma(jej,/^tablero de compromisos/i),...toma(jej,/turno entrante\s*$/i).filter(l=>!cap(l.titulo,/focos de atencion/i))])];
   S.lams=prop;S.otras=[...tfd,...jej].filter(l=>!prop.includes(l));
   const v=id=>$(id).value;S.pulso=await py("json.dumps(M.proponer_pulso(json.loads(Q),W))",{Q:JSON.stringify(as),W:v("desde")?`${v("desde").slice(8)}-${v("desde").slice(5,7)} al ${v("hasta").slice(8)}-${v("hasta").slice(5,7)}`:""});
-  S.acc=[{titulo:"PUMA",items:[]},{titulo:"OTRAS EECC",items:[]},{titulo:"TRANSVERSALES GPRO · SSO",items:[]}];
-  (S.sap?S.sap.abiertos:[]).forEach(e=>S.acc[/puma/i.test(e.empresa)?0:/antucoya/i.test(e.empresa)?2:1].items.push(`Verificar cierre en SAP del evento ${e.id}: ${e.titulo}`));
+  S.acc=["PUMA","COX","LICANCABUR","PROACTIVE","GPRO · Continuidad de gestión"].map(titulo=>({titulo,items:[]}));
+  (S.sap?S.sap.abiertos:[]).forEach(e=>S.acc[/puma/i.test(e.empresa)?0:/cox/i.test(e.empresa)?1:4].items.push(`Verificar cierre en SAP del evento ${e.id}: ${e.titulo}`));
   pintaEd();pintaL();["sL","sP","sA"].forEach(i=>$(i).hidden=false);$("est").textContent="";miniaturas()}
 async function leerSap(){S.sap=null;if(A.sap&&$("desde").value&&$("hasta").value)try{S.sap=await py("json.dumps(M.leer_sap(D.to_py(),X,Y))",{D:A.sap.b,X:$("desde").value,Y:$("hasta").value})}catch(e){$("errA").textContent+="Excel SAP: "+err(e)}}
 const minis={};
@@ -124,7 +126,7 @@ function pintaL(){const m=(i,d)=>{const[x]=S.lams.splice(i,1);S.lams.splice(i+d,
   $("lams").replaceChildren(...S.lams.map((l,i)=>el("div",{className:"lam"},el("span",{className:"n",text:i+1}),...mini(l),el("div",{className:"t",text:l.titulo},el("small",{text:pie(l)})),
     el("button",{className:"sec",text:"↑","aria-label":"Subir "+l.titulo,disabled:!i,onclick:()=>m(i,-1)}),el("button",{className:"sec",text:"↓","aria-label":"Bajar "+l.titulo,disabled:i===S.lams.length-1,onclick:()=>m(i,1)}),
     el("button",{className:"sec",text:"Quitar",onclick:()=>{S.otras.unshift(...S.lams.splice(i,1));pintaL()}}))));
-  $("otras").replaceChildren(...S.otras.map((l,i)=>el("div",{className:"lam"},...mini(l),el("div",{className:"t",text:l.titulo},el("small",{text:pie(l)})),el("button",{className:"sec",text:"Agregar",onclick:()=>{const u=S.lams.length&&S.lams[S.lams.length-1].tipo==="acciones"?S.lams.length-1:S.lams.length;S.lams.splice(u,0,...S.otras.splice(i,1));pintaL()}}))));
+  $("otras").replaceChildren(...S.otras.map((l,i)=>el("div",{className:"lam"},...mini(l),el("div",{className:"t",text:l.titulo},el("small",{text:pie(l)})),el("button",{className:"sec",text:"Agregar",onclick:()=>{const u=S.lams.length;S.lams.splice(u,0,...S.otras.splice(i,1));pintaL()}}))));
   revisa()}
 function campo(t,o,k,area){const e=el(area?"textarea":"input",{...(area?{}:{type:"text"}),value:area?o[k].join("\n"):o[k],oninput:x=>{o[k]=area?x.target.value.split("\n").map(s=>s.trim()).filter(Boolean):x.target.value;revisa()}});return el("label",{className:"c",text:t},e)}
 function pintaEd(){$("kpis").replaceChildren(...S.pulso.kpis.map(k=>el("div",{},campo(k.etiqueta,k,"valor"),campo("Nota",k,"nota"))));
@@ -132,8 +134,10 @@ function pintaEd(){$("kpis").replaceChildren(...S.pulso.kpis.map(k=>el("div",{},
   $("acc").replaceChildren(...S.acc.map(g=>el("div",{},campo("Grupo",g,"titulo"),campo("Acciones",g,"items",1))))}
 $("cierre").oninput=e=>{if(S.pulso)S.pulso.cierre=e.target.value};
 const v=i=>$(i).value;
+const P={pg:[],pe:[]};["pg","pe"].forEach(i=>$(i).onchange=async e=>{P[i]=await Promise.all([...e.target.files].slice(0,2).map(async f=>new Uint8Array(await f.arrayBuffer())));revisa()});
+function cierreSap(){const a=v("corte").slice(0,4),t=S.sap?S.sap.todos.filter(e=>e.fecha.startsWith(a)&&e.fecha<=v("corte")):[];return{eventos:t,desde:t.length?t[t.length-1].fecha:v("corte")}}
 const plan=()=>({turno:{desde:v("desde"),hasta:v("hasta"),fecha_cts:v("fecha_cts"),corte:v("corte")},roles:v("roles").split("\n").filter(s=>s.trim()),agenda:{lider:v("lider"),time:v("time"),presenta:v("presenta"),lugar:v("lugar")},
-  laminas:S.lams.map(l=>({...l,...(l.tipo==="pulso"?{datos:S.pulso}:l.tipo==="acciones"?{grupos:S.acc}:l.tipo==="eventos"?{eventos:S.sap?S.sap.turno:[]}:{})}))});
+  laminas:S.lams.map(l=>({...l,...(l.tipo==="pulso"?{datos:S.pulso}:l.tipo==="acciones"?{grupos:S.acc}:l.tipo==="eventos"?{eventos:S.sap?S.sap.turno:[]}:l.tipo==="passo"?{imagenes:P[/GPRO/.test(l.titulo)?"pg":"pe"].map((_,i)=>`${/GPRO/.test(l.titulo)?"pg":"pe"}_${i}`)}:l.tipo==="cierre_sap"?cierreSap():{})}))});
 let tr;function revisa(){clearTimeout(tr);tr=setTimeout(revisar,250)}
 async function revisar(){const p=plan(),r=[];$("desc").hidden=true;
   if(!A.tfd)r.push({nivel:"error",texto:"Falta la entrega de fin de semana (TFD): es la base del archivo."});
@@ -143,12 +147,14 @@ async function revisar(){const p=plan(),r=[];$("desc").hidden=true;
   if(!A.sap)r.push({nivel:"aviso",texto:"Falta el Excel SAP: no se pueden revisar los eventos."});
   if(!A.ass)r.push({nivel:"aviso",texto:"Falta el Assurance: la lámina «¿Qué hicimos…?» queda por completar."});
   if(!bloq&&S.lams.length)try{r.push(...await py("json.dumps(M.revisar(json.loads(Q),json.loads(Z)))",{Q:JSON.stringify(p),Z:JSON.stringify(S.sap)}))}catch(e){r.push({nivel:"error",texto:err(e)})}
+  if(S.lams.some(l=>l.tipo==="passo"&&!P[/GPRO/.test(l.titulo)?"pg":"pe"].length))r.push({nivel:"aviso",texto:"Faltan capturas de PASSO: esas láminas saldrán como [DATO FALTANTE]."});
+  if(S.sap&&S.lams.some(l=>l.tipo==="cierre_sap")&&S.sap.desde_archivo>v("corte").slice(0,4)+"-01-31")r.push({nivel:"aviso",texto:`El Excel SAP parte el ${S.sap.desde_archivo}: el cierre de reportes no será del año completo.`});
   const t=S.pulso&&!S.pulso.paneles[2].items.length;if(t&&S.lams.some(l=>l.tipo==="pulso"))r.push({nivel:"aviso",texto:"«Transferimos» está vacío: saldrá como [DATO FALTANTE]."});
   $("rev").replaceChildren(...(r.length?r:[{nivel:"bien",texto:"Sin observaciones."}]).map(x=>el("li",{className:x.nivel,text:(x.nivel==="error"?"Corregir: ":x.nivel==="aviso"?"Revisar: ":"")+x.texto})));
   $("gen").disabled=bloq||!S.lams.length}
 ["desde","hasta","fecha_cts","corte"].forEach(i=>$(i).onchange=async()=>{if(PY&&(i==="desde"||i==="hasta")){$("errA").textContent="";await leerSap()}revisa()});
 $("gen").onclick=async()=>{$("gen").disabled=true;$("log").replaceChildren();$("est").className="";try{
-  const p=plan(),ar={tfd:A.tfd.b,logo_sge:b64(EMB.logo)};if(A.jej&&!A.jej.pdf)ar.jej=A.jej.b;ar.portada=b64(EMB.portada);
+  const p=plan(),ar={tfd:A.tfd.b,logo_sge:b64(EMB.logo)};if(A.jej&&!A.jej.pdf)ar.jej=A.jej.b;ar.portada=b64(EMB.portada);["pg","pe"].forEach(k=>P[k].forEach((d,i)=>ar[`${k}_${i}`]=d));
   const im=p.laminas.filter(l=>l.tipo==="imagen");for(const[i,l]of im.entries()){$("est").textContent=`Preparando láminas del CTS JEJ (${i+1} de ${im.length})…`;const c=await render(l.n,1920);ar[l.clave]=new Uint8Array(await(await new Promise(r=>c.toBlob(r,"image/jpeg",.9))).arrayBuffer())}
   $("est").textContent="Armando el PowerPoint…";await new Promise(r=>setTimeout(r,40));
   const o=await py("_o,_l=M.generar(json.loads(Q),{k:bytes(b) for k,b in F.to_py().items()})\njson.dumps({'log':_l,'nombre':M.nombre_archivo(json.loads(Q)['turno']['fecha_cts'])})",{Q:JSON.stringify(p),F:ar});

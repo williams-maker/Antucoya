@@ -12,7 +12,7 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT, RELATIONSHIP_TARGET_MODE
 from pptx.oxml.ns import qn
 from PIL import Image
 
-VERSION = "1.1"
+VERSION = "1.2"
 W, H = 12192000, 6858000
 C = lambda h: RGBColor.from_string(h)
 NAVY, TEAL, GRIS, ROJO, TEXTO, BORDE, VERDE = map(C, "001B44 0E7C86 404040 D22630 1F2D3D DADFE3 1E8449".split())
@@ -136,7 +136,8 @@ def leer_sap(data, desde, hasta):
         pe.setdefault(e["empresa"], {}); pe[e["empresa"]][e["sigla"]] = pe[e["empresa"]].get(e["sigla"], 0) + 1
         ps[e["sigla"]] = ps.get(e["sigla"], 0) + 1
     return {"total_archivo": len(ev), "desde_archivo": ev[-1]["fecha"], "hasta_archivo": ev[0]["fecha"],
-            "ids": [e["id"] for e in ev], "turno": turno, "abiertos": [e for e in ev if not e["cerrado"]],
+            "ids": [e["id"] for e in ev], "turno": turno,
+            "todos": [{k: e[k] for k in ("fecha", "empresa", "sigla", "cerrado")} for e in ev], "abiertos": [e for e in ev if not e["cerrado"]],
             "por_empresa": pe, "por_sigla": ps}
 
 
@@ -350,17 +351,59 @@ def _eventos(prs, plan, arch, l):
     return n
 
 def _acciones(prs, plan, arch, l):
-    s = _nueva(prs, "6_Diseño personalizado", "En blanco")
-    g = [x for x in l["grupos"] if [i for i in x["items"] if i.strip()]] or [{"titulo": "Acciones", "items": ["[DATO FALTANTE]"]}]
-    _txt(s, 1.45, .35, 8.9, .6, "Acciones de seguimiento · turno entrante", 26, TEAL, True)
-    n = len(g[:3]); w = (12.33 - .25 * (n - 1)) / n
-    for i, x in enumerate(g[:3]):
-        its = ["• " + z for z in x["items"] if z.strip()]; px = .5 + i * (w + .25)
-        _caja(s, px, 1.25, w, 5.9, SUAVE, TEAL)
-        c = _caja(s, px, 1.25, w, .45, NAVY if n > 1 and i == n - 1 else TEAL)
-        _llenar(c.text_frame, x["titulo"], 13, BLANCO, True, PP_ALIGN.CENTER)
-        _llenar(_txt(s, px + .1, 1.8, w - .2, 5.3, [], 12), its, _entra(its, w - .45, 5.1, 14, 9), TEXTO, esp=4)
+    """Focos SSO del turno entrante: una tarjeta por empresa y GPRO como franja inferior."""
+    s = _nueva(prs, "En blanco", "Blank")
+    lim = [{"titulo": x["titulo"], "items": [i.strip() for i in x["items"] if i.strip()]} for x in l["grupos"]]
+    gpro = [x for x in lim if "GPRO" in x["titulo"].upper() and x["items"]]
+    emp = [x for x in lim if "GPRO" not in x["titulo"].upper() and x["items"]] or [{"titulo": "Empresas", "items": ["[DATO FALTANTE]"]}]
+    c = _caja(s, 0, 0, 13.333, .75, NAVY); _llenar(c.text_frame, "FOCOS SSO | CAMBIO DE TURNO", 22, BLANCO, True)
+    alto = 4.45 if gpro else 6.45
+    def tarjeta(x, px, py, w, h):
+        _caja(s, px, py, w, h, SUAVE, TEAL)
+        t = _caja(s, px, py, w, .4, TEAL); _llenar(t.text_frame, x["titulo"], 12, BLANCO, True)
+        its = ["• " + z for z in x["items"]]
+        _llenar(_txt(s, px + .08, py + .45, w - .16, h - .5, [], 11), its, _entra(its, w - .4, h - .6, 13, 7), TEXTO, esp=2)
+    cols = 1 if len(emp) == 1 else 2 if len(emp) <= 4 else 3
+    filas = -(-len(emp) // cols); w = (12.53 - .2 * (cols - 1)) / cols; h = (alto - .15 * (filas - 1)) / filas
+    for i, x in enumerate(emp): tarjeta(x, .4 + (i % cols) * (w + .2), .9 + (i // cols) * (h + .15), w, h)
+    if gpro: tarjeta(gpro[0], .4, 5.5, 12.53, 1.85)
 
+def _cierre_sap(prs, plan, arch, l):
+    s = _nueva(prs, "6_Diseño personalizado", "En blanco")
+    _txt(s, 1.45, .35, 8.9, .6, "Cierre reportes SAP", 24, TEAL, True)
+    ev = l.get("eventos") or []
+    if not ev:
+        _txt(s, 1, 3, 11, 1, "[DATO FALTANTE] Sube el Excel SAP del año.", 20, ROJO, True); return
+    def pct(a, b): return f"{a / b:.0%}" if b else "—"
+    tot = len(ev); cer = sum(e["cerrado"] for e in ev)
+    pc = [e for e in ev if e["empresa"].upper().startswith(("PUMA", "COX"))]
+    jej = [e for e in ev if e["empresa"].upper().replace(".", "").startswith("JEJ")]
+    cap = sum(e["sigla"] in ("CAP", "HAP") for e in ev)
+    kp = [("EVENTOS REGISTRADOS", str(tot), ""), ("CERRADOS", str(cer), pct(cer, tot)), ("ABIERTOS", str(tot - cer), pct(tot - cer, tot)),
+          ("PUMA + COX (CIERRE)", pct(sum(e["cerrado"] for e in pc), len(pc)), f"{len(pc)} reportes"),
+          ("J.E.J. (CIERRE)", pct(sum(e["cerrado"] for e in jej), len(jej)), f"{sum(not e['cerrado'] for e in jej)} de {len(jej)} abiertos"),
+          ("CAP + HAP", str(cap), pct(cap, tot))]
+    for i, (a, b, c) in enumerate(kp):
+        px = .5 + i * 2.07
+        k = _caja(s, px, 1.15, 1.95, 1.25, SUAVE, TEAL)
+        _llenar(k.text_frame, [a, b, c], 10, TEXTO, True, PP_ALIGN.CENTER); k.text_frame.paragraphs[1].runs[0].font.size = Pt(24)
+    g = {}
+    for e in ev: g.setdefault(e["empresa"] or "Sin empresa", []).append(e)
+    orden = sorted(g.items(), key=lambda x: -len(x[1]))
+    if len(orden) > 9: orden = orden[:8] + [("Otras", [e for _, v in orden[8:] for e in v])]
+    fil = [["Empresa", "Total", "Cerrados", "Abiertos", "% cierre"]]
+    for n, v in orden + [("TOTAL", ev)]:
+        c = sum(e["cerrado"] for e in v); fil.append([n, str(len(v)), str(c), str(len(v) - c), pct(c, len(v))])
+    _tabla(s, .5, 2.65, [4.5, 1.95, 1.95, 1.95, 1.95], fil, 12, .39)
+    _txt(s, .5, 6.95, 12, .3, f"Fuente: SAP EHS · eventos del {_f(l['desde']):%d-%m-%Y} al {_f(plan['turno']['corte']):%d-%m-%Y}", 9)
+
+def _passo(prs, plan, arch, l):
+    s = _nueva(prs, "6_Diseño personalizado", "En blanco")
+    _txt(s, 1.45, .35, 8.9, .6, f"{l['titulo']} (al {_f(plan['turno']['corte']):%d.%m.%Y})", 22, TEAL, True)
+    ims = [arch[k] for k in l.get("imagenes", []) if arch.get(k)][:2]
+    if not ims: _txt(s, 1, 3, 11, 1, "[DATO FALTANTE] Falta la captura de Power BI PASSO.", 20, ROJO, True)
+    w = 12.5 / max(1, len(ims))
+    for i, d in enumerate(ims): _imagen(s, d, .4 + i * w, 1.3, w - .1, 5.7)
 
 # ------------------------------------------------------------ importar láminas de otro pptx
 OMITIR = {RT.NOTES_SLIDE, RT.COMMENTS, RT.NOTES_MASTER, RT.HANDOUT_MASTER}
@@ -423,7 +466,7 @@ def generar(plan, archivos):
     if (prs.slide_width, prs.slide_height) != (W, H): log.append("⚠ La entrega de fin de semana no es 16:9 estándar; revisa las posiciones")
     lst = prs.slides._sldIdLst; orig = list(lst); usadas, imp, orden = set(), {}, []
     tfd2 = None
-    crea = {"portada": _portada, "agenda": _agenda, "indicadores": _indicadores, "imagen": _imagen_pag, "pulso": _pulso, "eventos": _eventos, "acciones": _acciones}
+    crea = {"portada": _portada, "agenda": _agenda, "indicadores": _indicadores, "imagen": _imagen_pag, "pulso": _pulso, "eventos": _eventos, "acciones": _acciones, "cierre_sap": _cierre_sap, "passo": _passo}
     for i, l in enumerate(plan["laminas"], 1):
         tit = l.get("titulo") or l["tipo"]; n0 = len(lst)
         try:
