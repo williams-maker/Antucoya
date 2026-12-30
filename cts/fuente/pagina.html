@@ -42,8 +42,8 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:24px}
 <main>
 <p id="motor" role="status">Preparando el motor (20 a 40 segundos la primera vez)…</p>
 <section class="card"><h2><span class="paso">1</span>Sube las cuatro fuentes</h2>
-<label class="drop" id="drop"><input type="file" id="files" multiple accept=".pptx,.pdf,.xlsx,.jpg,.jpeg,.png" hidden><b>Arrastra aquí los archivos juntos</b><br>o haz clic para elegirlos. La página reconoce cuál es cada uno.</label>
-<div class="g4" id="archs"></div><p id="portada"></p><p class="bad" id="errA" role="alert"></p></section>
+<label class="drop" id="drop"><input type="file" id="files" multiple accept=".pptx,.pdf,.xlsx" hidden><b>Arrastra aquí los archivos juntos</b><br>o haz clic para elegirlos. La página reconoce cuál es cada uno.</label>
+<div class="g4" id="archs"></div><p class="bad" id="errA" role="alert"></p></section>
 <section class="card"><h2><span class="paso">2</span>Datos del turno</h2>
 <div class="g4"><label class="c">Inicio del turno<input type="date" id="desde"></label><label class="c">Término del turno<input type="date" id="hasta"></label><label class="c">Fecha del CTS<input type="date" id="fecha_cts"></label><label class="c">Fecha de corte de los datos<input type="date" id="corte"></label></div>
 <div class="g3" style="margin-top:12px"><label class="c">Portada: responsables (uno por línea)<textarea id="roles">Líder Antucoya
@@ -78,14 +78,11 @@ async function motor(){try{
   $("motor").textContent="Motor listo.";$("motor").className="ok";if(Object.keys(A).length)await leer();
 }catch(e){console.error(e);$("motor").textContent="No se pudo cargar el motor: "+err(e)+". Revisa tu conexión y recarga con Ctrl+F5.";$("motor").className="bad"}}
 function pintaA(){$("archs").replaceChildren(...Object.entries(FU).map(([k,[n,x]])=>el("div",{className:"arch"+(A[k]?" ok":"")},el("b",{text:n}),A[k]?A[k].nombre:"Falta · "+x)))}
-const PK="cts_portada";let portada=null;try{portada=localStorage.getItem(PK)}catch(e){}
-function pintaP(){$("portada").className=portada?"ok":"bad";$("portada").textContent=portada?"Portada estándar cargada (queda guardada en este navegador).":"Falta la portada estándar: arrastra «Portada CTS.jpg» una sola vez."}
 const cap=(s,r)=>r.test(s.normalize("NFD").replace(/[\u0300-\u036f]/g,""));
 async function recibir(fs){$("errA").textContent="";
   for(const f of fs){const n=f.name.toLowerCase();let k;
     if(n.endsWith(".xlsx"))k="sap";else if(n.endsWith(".pdf"))k="jej";else if(n.endsWith(".pptx"))k=cap(n,/assurance/)?"ass":cap(n,/entrega|fin.?de.?semana|tfd|desemana/)?"tfd":"jej";
-    else if(/\.(jpe?g|png)$/.test(n)&&n.includes("portada")){portada=await new Promise(r=>{const l=new FileReader();l.onload=()=>r(l.result);l.readAsDataURL(f)});try{localStorage.setItem(PK,portada)}catch(e){}pintaP();revisa();continue}
-    else{$("errA").textContent=`«${f.name}» no sirve: usa .pptx, .pdf, .xlsx o la imagen «Portada CTS».`;continue}
+    else{$("errA").textContent=`«${f.name}» no sirve: usa .pptx, .pdf o .xlsx.`;continue}
     A[k]={nombre:f.name,pdf:n.endsWith(".pdf"),b:new Uint8Array(await f.arrayBuffer())}}
   pintaA();if(PY&&$("motor").className==="ok")await leer()}
 const MES="enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
@@ -142,7 +139,6 @@ async function revisar(){const p=plan(),r=[];$("desc").hidden=true;
   if(!A.tfd)r.push({nivel:"error",texto:"Falta la entrega de fin de semana (TFD): es la base del archivo."});
   if(Object.values(p.turno).some(x=>!x))r.push({nivel:"error",texto:"Completa las cuatro fechas del turno."});
   const bloq=r.length>0;
-  if(!portada)r.push({nivel:"aviso",texto:"Falta la imagen «Portada CTS»: la portada saldrá sin la foto ni los logos."});
   if(!A.jej)r.push({nivel:"aviso",texto:"Falta el CTS JEJ: el CTS saldrá sin indicadores, tendencias ni proyectos."});
   if(!A.sap)r.push({nivel:"aviso",texto:"Falta el Excel SAP: no se pueden revisar los eventos."});
   if(!A.ass)r.push({nivel:"aviso",texto:"Falta el Assurance: la lámina «¿Qué hicimos…?» queda por completar."});
@@ -152,7 +148,7 @@ async function revisar(){const p=plan(),r=[];$("desc").hidden=true;
   $("gen").disabled=bloq||!S.lams.length}
 ["desde","hasta","fecha_cts","corte"].forEach(i=>$(i).onchange=async()=>{if(PY&&(i==="desde"||i==="hasta")){$("errA").textContent="";await leerSap()}revisa()});
 $("gen").onclick=async()=>{$("gen").disabled=true;$("log").replaceChildren();$("est").className="";try{
-  const p=plan(),ar={tfd:A.tfd.b,logo_sge:b64(EMB.logo)};if(A.jej&&!A.jej.pdf)ar.jej=A.jej.b;if(portada)ar.portada=b64(portada.split(",")[1]);
+  const p=plan(),ar={tfd:A.tfd.b,logo_sge:b64(EMB.logo)};if(A.jej&&!A.jej.pdf)ar.jej=A.jej.b;ar.portada=b64(EMB.portada);
   const im=p.laminas.filter(l=>l.tipo==="imagen");for(const[i,l]of im.entries()){$("est").textContent=`Preparando láminas del CTS JEJ (${i+1} de ${im.length})…`;const c=await render(l.n,1920);ar[l.clave]=new Uint8Array(await(await new Promise(r=>c.toBlob(r,"image/jpeg",.9))).arrayBuffer())}
   $("est").textContent="Armando el PowerPoint…";await new Promise(r=>setTimeout(r,40));
   const o=await py("_o,_l=M.generar(json.loads(Q),{k:bytes(b) for k,b in F.to_py().items()})\njson.dumps({'log':_l,'nombre':M.nombre_archivo(json.loads(Q)['turno']['fecha_cts'])})",{Q:JSON.stringify(p),F:ar});
@@ -163,5 +159,5 @@ $("gen").onclick=async()=>{$("gen").disabled=true;$("log").replaceChildren();$("
 $("desc").onclick=()=>{const u=URL.createObjectURL(new Blob([salida],{type:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}));const a=el("a",{href:u,download:nombre});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1e4)};
 $("files").onchange=e=>{recibir([...e.target.files]);e.target.value=""};
 const d=$("drop");d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");recibir([...e.dataTransfer.files])};
-pintaA();pintaP();motor();
+pintaA();motor();
 </script></body></html>

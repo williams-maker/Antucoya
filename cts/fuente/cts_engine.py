@@ -284,7 +284,7 @@ def _largo(d):
 def _portada(prs, plan, arch, l):
     s, t = _nueva(prs, "6_Diseño personalizado", "En blanco"), plan["turno"]
     d, h = _f(t["desde"]), _f(t["hasta"])
-    # La foto y los logos vienen en una imagen que carga el usuario (no se publica con el código)
+    # Portada estándar: foto de fondo con los logos ya puestos (portada.jpg)
     if arch.get("portada"): s.shapes.add_picture(io.BytesIO(bytes(arch["portada"])), 0, 0, prs.slide_width, prs.slide_height)
     else: _caja(s, 0, 0, 13.333, 7.5, GRIS)
     ini = str(d.day) if (d.month, d.year) == (h.month, h.year) else _largo(d) + (f" de {d.year}" if d.year != h.year else "")
